@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+  <head>
+    <title>Live Screenshort</title>
+    <!--meta http-equiv="refresh" content="2"-->
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+        }
+        .imgbox {
+            display: grid;
+            height: 100%;
+        }
+        .center-fit {
+            max-width: 100%;
+            max-height: 100vh;
+            margin: auto;
+        }
+    </style>
+
+  </head>
+  
+  <body>
+  
+<!--  
+Add this script into your html page; 
+inside the <body> </body> 
+It will refresh/reload page every 3 seconds.
+Time is in milliseconds (1000 = 1 sec)   
+-->
+
+<div class="imgbox">
+    <img class="center-fit" src="test.png" id="myImage" />
+</div>
+
+  
+<script>
+    window.onload = function() {
+        //setInterval(function() { location.reload(); } , 3000);
+
+    setInterval(function() {
+        var myImageElement = document.getElementById('myImage');
+        myImageElement.src = 'test.png?rand=' + Math.random();
+        }, 1000);
+    };
+</script>
+
+
+
+  </body>
+</html>

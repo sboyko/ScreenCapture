@@ -1,8 +1,6 @@
 #include <audiosessiontypes.h>
 #include <audioclient.h>
 #include <mmdeviceapi.h>
-#undef min
-#undef max
 
 
 
@@ -995,6 +993,9 @@ struct DESKTOPCAPTUREPARAMS
     unsigned long long EndMS = 0; // 0, none
     bool MustEnd = false;
     bool Pause = false;
+
+    size_t height = 0;
+    size_t width = 0;
 };
 
 
@@ -1687,8 +1688,8 @@ inline int DesktopCapture(DESKTOPCAPTUREPARAMS& dp)
     MFSetAttributeRatio(pMediaTypeVideoIn, MF_MT_FRAME_RATE, dp.fps, 1);
     MFSetAttributeRatio(pMediaTypeVideoIn, MF_MT_PIXEL_ASPECT_RATIO, 1, 1);
 
-
-
+    dp.height = he;
+    dp.width = wi;
 
     // NV12 converter
     CComPtr<IMFTransform> VideoTransformMFT;
@@ -2149,10 +2150,10 @@ inline int DesktopCapture(DESKTOPCAPTUREPARAMS& dp)
             }
             else
             {
-                memcpy(pData, cap.buf.data(), std::min(cap.buf.size(), (size_t)VideoBufferSize));
+                memcpy(pData, cap.buf.data(), std::min<size_t>(cap.buf.size(), (size_t)VideoBufferSize));
             }
             if (dp.Framer)
-                hrf = dp.Framer(pData, std::min(cap.buf.size(), (size_t)VideoBufferSize), dp.cb);
+                hrf = dp.Framer(pData, std::min<size_t>(cap.buf.size(), (size_t)VideoBufferSize), dp.cb);
 
             hr = pVideoBuffer->Unlock();
             if (FAILED(hr)) break;

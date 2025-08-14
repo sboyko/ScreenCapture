@@ -37,7 +37,5 @@
 #include <propvarutil.h>
 #include <audioclient.h>
 #include <mmdeviceapi.h>
-#undef min
-#undef max
 
 
