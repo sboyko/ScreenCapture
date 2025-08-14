@@ -14,17 +14,20 @@ bool GetEncoderClsid(const WCHAR* format, CLSID* pClsid)
 
 	auto status = Gdiplus::GetImageEncodersSize(&num, &size);
 	if (size == 0 || status != Gdiplus::Status::Ok) {
+		std::cout << "GetImageEncodersSize() fails \r\n";
 		return false;
 	}
 
 	Gdiplus::ImageCodecInfo* pImageCodecInfo = (Gdiplus::ImageCodecInfo*)(malloc(size));
 	if (pImageCodecInfo == NULL) {
+		std::cout << "malloc(ImageCodecInfo) fails \r\n";
 		return false;
 	}
 
 	status = Gdiplus::GetImageEncoders(num, size, pImageCodecInfo);
 	if (status != Gdiplus::Status::Ok) {
 		free(pImageCodecInfo);
+		std::cout << "GetImageEncoders() fails \r\n";
 		return false;
 	}
 
@@ -35,6 +38,10 @@ bool GetEncoderClsid(const WCHAR* format, CLSID* pClsid)
 			found = true;
 			break;
 		}
+	}
+
+	if (!found) {
+		std::wcout << L"encoder '" << format << L"' not found \r\n";
 	}
 
 	free(pImageCodecInfo);
@@ -48,6 +55,7 @@ bool saveImage(const size_t width, const size_t height, const BYTE* b)
 
 	auto result = std::find_if(b, b + stride, [](const BYTE bt) { return bt != 0; });
 	if (result == b + stride) { // means only nulls
+		//std::cout << "empty image \r\n";
 		return false;
 	}
 
@@ -64,12 +72,14 @@ bool saveImage(const size_t width, const size_t height, const BYTE* b)
 
 	const auto bmp = new Gdiplus::Bitmap(width, height, stride, PixelFormat32bppARGB, &reversed[0]);
 	if (bmp == nullptr) {
+		std::cout << "Bitmap() fails \r\n";
 		assert(false);
 		return false;
 	}
 
 	const auto status = bmp->Save(L"test.png", &encoderClsid, NULL);
 	if (status != Gdiplus::Status::Ok) {
+		std::cout << "Bitmap.Save() fails \r\n";
 		assert(false);
 	}
 
@@ -90,22 +100,26 @@ bool publishToWeb()
 	lstrcat(buff, L"publish.bat");
 
 	if (!CreateProcess(NULL, buff, NULL, NULL, FALSE, NORMAL_PRIORITY_CLASS, NULL, NULL, &si, &pi)) {
+		std::cout << "CreateProcess() fails \r\n";
 		assert(false);
 		return false;
 	}
 
 	if (!::CloseHandle(pi.hThread)) {
+		std::cout << "CloseHandle(hThread) fails \r\n";
 		assert(false);
 	}
 	::WaitForSingleObject(pi.hProcess, 15000);
 
 	DWORD exitCode = STILL_ACTIVE;
 	if (!::GetExitCodeProcess(pi.hProcess, &exitCode) || exitCode == STILL_ACTIVE) {
+		std::cout << "publish process still active \r\n";
 		assert(false);
 		::TerminateProcess(pi.hProcess, -1);
 	}
 
 	if (!::CloseHandle(pi.hProcess)) {
+		std::cout << "CloseHandle(hProcess) fails \r\n";
 		assert(false);
 	}
 
@@ -117,9 +131,18 @@ int wmain()
 	// https://www.codeproject.com/Articles/5256890/ScreenCapture-Single-Header-DirectX-Library-with-H
 	//
 
-	CoInitializeEx(0, COINIT_APARTMENTTHREADED);
-	MFStartup(MF_VERSION);
-	std::cout << "Capturing screen for 10 seconds...";
+	HRESULT hr = CoInitializeEx(0, COINIT_APARTMENTTHREADED);
+	if (FAILED(hr)) {
+		std::cout << "CoInitializeEx() fails \r\n";
+		return -1;
+	}
+	
+	hr = MFStartup(MF_VERSION);
+	if (FAILED(hr)) {
+		std::cout << "MFStartup() fails \r\n";
+		return -1;
+	}
+
 	DESKTOPCAPTUREPARAMS dp;
 	dp.Cursor = 0;
 	// To Video
@@ -170,13 +193,18 @@ int wmain()
 	ULONG_PTR m_gdiplusToken;
 	Gdiplus::GdiplusStartupInput gdiplusStartupInput = NULL;
 	if (Gdiplus::GdiplusStartup(&m_gdiplusToken, &gdiplusStartupInput, NULL) != Gdiplus::Ok) {
-		std::cout << "GdiplusStartup fails \r\n";
+		std::cout << "GdiplusStartup() fails \r\n";
 	}
 
-	dp.EndMS = 0; // runs forever
-	DesktopCapture(dp);
-	//ShellExecute(0, L"open", L"capture.mp4", 0, 0, SW_SHOWNORMAL);
-	std::cout << "Done.\r\n";
+	while (true) {
+		std::cout << "== Start capturing screen ... \r\n";
+		dp.EndMS = 0; // runs forever
+		const auto result = DesktopCapture(dp);
+		//ShellExecute(0, L"open", L"capture.mp4", 0, 0, SW_SHOWNORMAL);
+		std::cout << "Done: " << result << " \r\n";
+
+		::Sleep(2000);
+	}
 
 	Gdiplus::GdiplusShutdown(m_gdiplusToken);
 
